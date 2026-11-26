@@ -173,7 +173,7 @@ mgu.run({
 
         /* ---------- drawing ---------- */
         let page = 0;
-        const PAGES = ['Fuel', 'Blend', 'Refuels'];
+        const PAGES = ['Yakit', 'Karisim', 'Dolumlar'];
         const cap = () => settings.get('capacity') || 59;
         const tankOf = (d) => (G.isNum(d.tank) ? d.tank : G.isNum(d.dmeTank) ? d.dmeTank : null);
         const pct = (l) => (G.isNum(l) ? G.clamp(l / cap() * 100, 0, 100) : null);
@@ -183,32 +183,32 @@ mgu.run({
             const d = data(), l = tankOf(d), p = pct(l), low = G.isNum(l) && l <= settings.get('warnLow');
 
             // tank
-            G.panel(cv, t, 24, 44, 500, 468, 'Fuel tank');
+            G.panel(cv, t, 24, 44, 500, 468, 'Yakit deposu');
             G.ring(cv, t, 274, 250, 150, { value: p, max: 100, decimals: 0, unit: '%', thick: 26,
                 color: low ? t.crit : t.accent });
-            cv.text(G.isNum(l) ? l.toFixed(1) + ' l  of  ' + cap() + ' l' : 'no tank reading yet', 274, 448, 26,
+            cv.text(G.isNum(l) ? l.toFixed(1) + ' l  /  ' + cap() + ' l' : 'depo verisi bekleniyor', 274, 448, 26,
                 G.isNum(l) ? t.text : t.dim, { align: 'center', font: 'bold' });
-            cv.text(G.isNum(d.range) ? 'RANGE  ' + Math.round(d.range) + ' KM' : 'RANGE  --', 274, 486, 22,
+            cv.text(G.isNum(d.range) ? 'MENZIL  ' + Math.round(d.range) + ' KM' : 'MENZIL  --', 274, 486, 22,
                 low ? t.crit : t.dim, { align: 'center', font: 'bold', spacing: 1.5 });
 
             // ethanol
-            G.panel(cv, t, 548, 44, 500, 468, 'Ethanol in the fuel');
+            G.panel(cv, t, 548, 44, 500, 468, 'Yakittaki etanol');
             const e = d.eth;
             G.ring(cv, t, 798, 250, 150, { value: e, max: 100, decimals: 0, unit: '%', thick: 26, color: GO });
             cv.text(eName(e), 798, 452, 40, G.isNum(e) ? GO : t.dim, { align: 'center', font: 'bold', spacing: 2 });
-            cv.text(G.isNum(e) ? 'FROM ' + d.ethFrom : link.available ? 'ENGINE UNIT NOT ANSWERING' : 'NO DIAGNOSTIC LINK', 798, 486, 20, t.dim,
+            cv.text(G.isNum(e) ? 'KAYNAK: ' + d.ethFrom : link.available ? 'MOTOR BEYNI CEVAP VERMIYOR' : 'TESHIS BAGLANTISI YOK', 798, 486, 20, t.dim,
                 { align: 'center', font: 'bold', spacing: 1.5 });
 
             // details
-            G.panel(cv, t, 1072, 44, 504, 468, 'Details');
+            G.panel(cv, t, 1072, 44, 504, 468, 'Detaylar');
             const rows = [
-                ['Ethanol in the tank', G.isNum(l) && G.isNum(e) ? (l * e / 100).toFixed(1) + ' l' : '--'],
-                ['Petrol in the tank', G.isNum(l) && G.isNum(e) ? (l * (1 - e / 100)).toFixed(1) + ' l' : '--'],
-                ['Tank, left / right', G.isNum(d.tankL) && G.isNum(d.tankR) ? d.tankL.toFixed(0) + ' / ' + d.tankR.toFixed(0) + ' l'
+                ['Depodaki etanol', G.isNum(l) && G.isNum(e) ? (l * e / 100).toFixed(1) + ' l' : '--'],
+                ['Depodaki benzin', G.isNum(l) && G.isNum(e) ? (l * (1 - e / 100)).toFixed(1) + ' l' : '--'],
+                ['Depo sol / sag', G.isNum(d.tankL) && G.isNum(d.tankR) ? d.tankL.toFixed(0) + ' / ' + d.tankR.toFixed(0) + ' l'
                     : G.isNum(d.dmeL) && G.isNum(d.dmeR) ? d.dmeL.toFixed(1) + ' / ' + d.dmeR.toFixed(1) + ' l' : '--'],
-                ['Tank (engine unit)', G.isNum(d.dmeTank) ? d.dmeTank.toFixed(0) + ' l' : '--'],
-                ['Fuel quality (adapted)', G.isNum(d.quality) ? 'RON ' + (98 - 7 * d.quality).toFixed(1) : '--'],
-                ['Space for', G.isNum(l) ? Math.max(0, cap() - l).toFixed(1) + ' l' : '--'],
+                ['Depo (motor beyni)', G.isNum(d.dmeTank) ? d.dmeTank.toFixed(0) + ' l' : '--'],
+                ['Yakit kalitesi (adapte)', G.isNum(d.quality) ? 'RON ' + (98 - 7 * d.quality).toFixed(1) : '--'],
+                ['Bos alan', G.isNum(l) ? Math.max(0, cap() - l).toFixed(1) + ' l' : '--'],
             ];
             rows.forEach(([k, v], i) => {
                 const y = 132 + i * 62;
@@ -221,9 +221,9 @@ mgu.run({
         function drawBlend(cv, t) {
             const d = data(), l = tankOf(d), e0 = d.eth, C = cap();
             const target = settings.get('target'), e85 = settings.get('e85'), pump = settings.get('pump');
-            G.panel(cv, t, 24, 44, 1552, 468, 'Next fill-up: E' + target + ' with a full tank');
+            G.panel(cv, t, 24, 44, 1552, 468, 'Sonraki dolum: tam depoda E' + target);
             if (!G.isNum(l) || !G.isNum(e0)) {
-                cv.text('Waiting for the tank level and the ethanol content...', 800, 290, 30, t.dim, { align: 'center', font: 'bold' });
+                cv.text('Depo seviyesi ve etanol orani bekleniyor...', 800, 290, 30, t.dim, { align: 'center', font: 'bold' });
                 return;
             }
             const b = blend(l, e0, C, e85, pump, target);
@@ -234,37 +234,37 @@ mgu.run({
                 cv.text('l', x + w + 10, 236, 36, t.dim);
             };
             box(64, 'E85 (' + e85 + ' %)', b.e85, GO);
-            box(464, 'PETROL (E' + pump + ')', b.pump, t.text);
+            box(464, 'BENZIN (E' + pump + ')', b.pump, t.text);
             // the tank as it would be: a bar from now to full, split in what is in, E85 and petrol
             const x0 = 64, x1 = 1536, y = 300, h = 46, X = (v) => x0 + (x1 - x0) * G.clamp(v / C, 0, 1);
             cv.roundRect(x0, y, x1 - x0, h, 8, withAlpha('#d4d8de', 0.2));
             cv.fillRect(x0, y, X(l) - x0, h, '#2a8cff');
             cv.fillRect(X(l), y, X(l + b.e85) - X(l), h, GO);
             cv.fillRect(X(l + b.e85), y, X(l + b.e85 + b.pump) - X(l + b.e85), h, withAlpha('#ffffff', 0.55));
-            cv.text('IN THE TANK ' + l.toFixed(1) + ' L (' + eName(e0) + ')', x0, y + h + 34, 20, '#2a8cff', { font: 'bold', spacing: 1 });
+            cv.text('DEPODA ' + l.toFixed(1) + ' L (' + eName(e0) + ')', x0, y + h + 34, 20, '#2a8cff', { font: 'bold', spacing: 1 });
             cv.text('+ E85', X(l), y + h + 34, 20, GO, { font: 'bold', spacing: 1 });
-            if (b.pump >= 1) cv.text('+ PETROL', X(l + b.e85), y + h + 34, 20, t.text, { font: 'bold', spacing: 1 });
-            cv.text('FULL ' + C + ' L', x1, y + h + 34, 20, t.dim, { align: 'right', font: 'bold', spacing: 1 });
+            if (b.pump >= 1) cv.text('+ BENZIN', X(l + b.e85), y + h + 34, 20, t.text, { font: 'bold', spacing: 1 });
+            cv.text('TAM ' + C + ' L', x1, y + h + 34, 20, t.dim, { align: 'right', font: 'bold', spacing: 1 });
             // the result
             const hit = Math.abs(b.reach - target) < 0.5;
-            cv.text('RESULT', 1000, 140, 22, t.dim, { font: 'bold', spacing: 2 });
+            cv.text('SONUC', 1000, 140, 22, t.dim, { font: 'bold', spacing: 2 });
             cv.text(eName(b.reach), 1000, 236, 96, hit ? GO : t.warn, { font: 'bold' });
-            cv.text(hit ? 'target reached' : b.reach < target ? 'the most a full tank can reach now' : 'the least a full tank can reach now',
+            cv.text(hit ? 'hedefe ulasildi' : b.reach < target ? 'tam depoyla simdi ulasilabilecek en yuksek oran' : 'tam depoyla simdi ulasilabilecek en dusuk oran',
                 1000, 274, 22, hit ? t.dim : t.warn, { font: 'bold' });
-            cv.text('A FULL TANK FROM HERE: ' + eName(b.min) + ' (ONLY PETROL)  TO  ' + eName(b.max) + ' (ONLY E85)', x0, 470, 20, t.dim,
+            cv.text('BURADAN TAM DEPO: ' + eName(b.min) + ' (SADECE BENZIN)  ILE  ' + eName(b.max) + ' (SADECE E85) ARASI', x0, 470, 20, t.dim,
                 { font: 'bold', spacing: 1 });
         }
 
         function drawRefuels(cv, t) {
-            G.panel(cv, t, 24, 44, 1552, 468, 'Fill-ups seen by the app');
+            G.panel(cv, t, 24, 44, 1552, 468, 'Uygulamanin gordugu dolumlar');
             const list = demo() && !store.log.length ? DEMO_LOG : store.log;
             if (!list.length) {
-                cv.text('No fill-up yet: one shows here once the tank goes up by ' + REFUEL_STEP + ' l or more.', 800, 290, 26, t.dim, { align: 'center', font: 'bold' });
+                cv.text('Henuz dolum yok: depo ' + REFUEL_STEP + ' l veya daha fazla artinca burada gorunur.', 800, 290, 26, t.dim, { align: 'center', font: 'bold' });
                 return;
             }
             const p = (n) => String(n).padStart(2, '0');
-            const cols = [{ label: 'DATE', w: 360 }, { label: 'TANK BEFORE', w: 220, align: 'right' }, { label: 'TANK AFTER', w: 220, align: 'right' },
-                { label: 'ADDED', w: 220, align: 'right' }, { label: 'ETHANOL BEFORE', w: 240, align: 'right' }, { label: 'ETHANOL AFTER', w: 220, align: 'right' }];
+            const cols = [{ label: 'TARIH', w: 360 }, { label: 'ONCE', w: 220, align: 'right' }, { label: 'SONRA', w: 220, align: 'right' },
+                { label: 'EKLENEN', w: 220, align: 'right' }, { label: 'ETANOL ONCE', w: 240, align: 'right' }, { label: 'ETANOL SONRA', w: 220, align: 'right' }];
             const rows = list.slice(0, 7).map((f) => {
                 const dt = new Date(f.at);
                 return [p(dt.getDate()) + '.' + p(dt.getMonth() + 1) + '.' + dt.getFullYear() + '  ' + p(dt.getHours()) + ':' + p(dt.getMinutes()),
@@ -293,15 +293,15 @@ mgu.run({
         if (ctx.settingsRow) {
             const { qrLogSheet } = require('./kit/qrlog');
             ctx.settingsRow({
-                label: 'Diagnostics as QR', value: 'Raw engine unit replies, for a phone camera',
-                open: () => qrLogSheet({ label: 'Flex Fuel diagnostics', plain: true, app: 'Flex Fuel', version: ctx.spec.version,
-                    text: () => ['Diagnostic link: ' + (link.available ? 'up' : link.error || 'down'),
-                        'Cluster tank signal: ' + (kombi && kombi.available ? 'yes' : 'no'),
+                label: 'Teshis (QR)', value: 'Motor beyninin ham cevaplari, telefon kamerasi icin',
+                open: () => qrLogSheet({ title: 'Flex Fuel teshis', plain: true, app: 'Flex Fuel', version: ctx.spec.version,
+                    text: () => ['Teshis baglantisi: ' + (link.available ? 'var' : link.error || 'yok'),
+                        'Gosterge depo sinyali: ' + (kombi && kombi.available ? 'var' : 'yok'),
                         ''].concat(Object.keys(rd.raws).map((k) => {
                         const r = rd.raws[k];
                         return k + ': ' + (r.ok ? r.value.toFixed(2) : r.why) + (r.bytes ? '  [' + r.bytes + ']' : '');
                     })).join('\n'),
-                    help: ['Point the phone camera at the code.'] }),
+                    help: ['Telefon kamerasini koda tutun.'] }),
             });
         }
 

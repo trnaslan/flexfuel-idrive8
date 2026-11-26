@@ -1,13 +1,18 @@
 {
   "id": "flex_fuel",
   "title": "Flex Fuel",
-  "description": "Fuel tank level and ethanol content of the fuel, read live from the car (instrument cluster and engine unit), with a blend calculator for the next fill-up and a refuelling log",
-  "version": "0.1.0",
+  "description": "Depodaki yakit seviyesi ve yakittaki etanol orani, aractan canli okunur (gosterge paneli ve motor beyni); sonraki dolum icin karisim hesaplayici ve dolum kaydi",
+  "version": "0.1.1",
   "vendor": "custom",
   "loggingId": "OAF1",
   "iconGlyph": "fuel",
-  "mguHmi": ["ID7", "ID8"],
-  "requires": { "idrive7-renderd": "2.1.15" },
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
+  "requires": {
+    "idrive7-renderd": "2.1.15"
+  },
   "signals": {
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_instances": "SystemFunctionsInternalTasuInst1",
@@ -31,28 +36,170 @@
       "kind": "canvas",
       "title": "Flex Fuel",
       "buttons": [
-        ["BTN_PAGE", "Next page"],
-        ["BTN_PREV", "Previous page"],
-        ["BTN_SETTINGS", "Settings"]
+        [
+          "BTN_PAGE",
+          "Sonraki sayfa"
+        ],
+        [
+          "BTN_PREV",
+          "Onceki sayfa"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Ayarlar"
+        ]
       ]
     }
   ],
   "settings": [
-    {"key": "capacity", "label": "Fuel tank size", "type": "number", "unit": "l", "default": 59,
-     "steps": [40, 42, 45, 50, 52, 55, 59, 60, 63, 65, 68, 70, 74, 80, 83, 85, 90]},
-    {"key": "target", "label": "Blend calculator: ethanol you want in the tank", "type": "number", "unit": "%", "default": 30,
-     "steps": [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 85]},
-    {"key": "e85", "label": "Ethanol in the E85 at your station", "type": "number", "unit": "%", "default": 83,
-     "steps": [65, 70, 75, 80, 83, 85, 90, 100]},
-    {"key": "pump", "label": "Ethanol in your normal petrol", "type": "number", "unit": "%", "default": 5,
-     "steps": [0, 3, 5, 10]},
-    {"key": "source", "label": "Ethanol value from", "type": "choice", "default": "auto",
-     "options": [["auto", "Engine unit, then OBD (auto)"], ["dme", "Engine unit only (550D)"], ["obd", "OBD-II PID 52 only"]]},
-    {"key": "warnLow", "label": "Low fuel warning below", "type": "number", "unit": "l", "default": 10,
-     "steps": [5, 8, 10, 12, 15, 20]},
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto",
-     "options": [["auto", "GPU 60 fps (default)"], ["software", "Software"]]},
-    {"key": "demo", "label": "Demo data", "type": "choice", "default": "auto",
-     "options": [["auto", "Auto"], ["on", "Always"], ["off", "Never"]]}
+    {
+      "key": "capacity",
+      "label": "Yakit deposu hacmi",
+      "type": "number",
+      "unit": "l",
+      "default": 59,
+      "steps": [
+        40,
+        42,
+        45,
+        50,
+        52,
+        55,
+        59,
+        60,
+        63,
+        65,
+        68,
+        70,
+        74,
+        80,
+        83,
+        85,
+        90
+      ]
+    },
+    {
+      "key": "target",
+      "label": "Karisim hesaplayici: depoda istenen etanol orani",
+      "type": "number",
+      "unit": "%",
+      "default": 30,
+      "steps": [
+        10,
+        15,
+        20,
+        25,
+        30,
+        35,
+        40,
+        45,
+        50,
+        55,
+        60,
+        70,
+        85
+      ]
+    },
+    {
+      "key": "e85",
+      "label": "Istasyondaki E85'in etanol orani",
+      "type": "number",
+      "unit": "%",
+      "default": 83,
+      "steps": [
+        65,
+        70,
+        75,
+        80,
+        83,
+        85,
+        90,
+        100
+      ]
+    },
+    {
+      "key": "pump",
+      "label": "Normal benzindeki etanol orani",
+      "type": "number",
+      "unit": "%",
+      "default": 5,
+      "steps": [
+        0,
+        3,
+        5,
+        10
+      ]
+    },
+    {
+      "key": "source",
+      "label": "Etanol degerinin kaynagi",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Motor beyni, sonra OBD (otomatik)"
+        ],
+        [
+          "dme",
+          "Sadece motor beyni (550D)"
+        ],
+        [
+          "obd",
+          "Sadece OBD-II PID 52"
+        ]
+      ]
+    },
+    {
+      "key": "warnLow",
+      "label": "Dusuk yakit uyarisi",
+      "type": "number",
+      "unit": "l",
+      "default": 10,
+      "steps": [
+        5,
+        8,
+        10,
+        12,
+        15,
+        20
+      ]
+    },
+    {
+      "key": "renderer",
+      "label": "Cizim",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "GPU 60 fps (varsayilan)"
+        ],
+        [
+          "software",
+          "Yazilim"
+        ]
+      ]
+    },
+    {
+      "key": "demo",
+      "label": "Demo veriler",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Otomatik"
+        ],
+        [
+          "on",
+          "Her zaman"
+        ],
+        [
+          "off",
+          "Asla"
+        ]
+      ]
+    }
   ]
 }
