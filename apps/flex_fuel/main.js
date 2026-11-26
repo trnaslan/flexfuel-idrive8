@@ -219,17 +219,24 @@ mgu.run({
             G.panel(cv, t, 548, 44, 500, 468, 'Yakittaki etanol');
             const e = d.eth;
             G.ring(cv, t, 798, 250, 150, { value: e, max: 100, decimals: 0, unit: '%', thick: 26, color: GO });
-            cv.text(eName(e), 798, 452, 40, G.isNum(e) ? GO : t.dim, { align: 'center', font: 'bold', spacing: 2 });
-            cv.text(G.isNum(e) ? 'KAYNAK: ' + d.ethFrom : link.available ? 'MOTOR BEYNI CEVAP VERMIYOR' : 'TESHIS BAGLANTISI YOK', 798, 486, 20, t.dim,
-                { align: 'center', font: 'bold', spacing: 1.5 });
+            cv.text(G.isNum(e) || link.available === false || demo() ? eName(e) : '', 798, 452, 40, G.isNum(e) ? GO : t.dim, { align: 'center', font: 'bold', spacing: 2 });
+            if (G.isNum(e) || !link.available || demo()) {
+                cv.text(G.isNum(e) ? 'KAYNAK: ' + d.ethFrom : 'TESHIS BAGLANTISI YOK', 798, 486, 20, t.dim, { align: 'center', font: 'bold', spacing: 1.5 });
+            } else {
+                // the engine unit answers other values but not this one: say what it said
+                const why = (k) => { const r = rd.raws['18:' + k]; return !r ? 'sorulmadi' : (r.why || 'bekleniyor') + (r.bytes ? ' [' + r.bytes + ']' : ''); };
+                cv.text('MOTOR BEYNI ETANOL DEGERI VERMIYOR', 798, 456, 18, t.warn || '#ff9f1a', { align: 'center', font: 'bold', spacing: 1 });
+                cv.text('550D: ' + why('550D'), 798, 480, 16, t.dim, { align: 'center', font: 'bold' });
+                cv.text('PID 52: ' + why('OBD 52'), 798, 502, 16, t.dim, { align: 'center', font: 'bold' });
+            }
 
             // details
             G.panel(cv, t, 1072, 44, 504, 468, 'Detaylar');
             const rows = [
                 ['Depodaki etanol', G.isNum(l) && G.isNum(e) ? (l * e / 100).toFixed(1) + ' l' : '--'],
                 ['Depodaki benzin', G.isNum(l) && G.isNum(e) ? (l * (1 - e / 100)).toFixed(1) + ' l' : '--'],
-                ['Depo sol / sag', G.isNum(d.tankL) && G.isNum(d.tankR) ? d.tankL.toFixed(0) + ' / ' + d.tankR.toFixed(0) + ' l'
-                    : G.isNum(d.dmeL) && G.isNum(d.dmeR) ? d.dmeL.toFixed(1) + ' / ' + d.dmeR.toFixed(1) + ' l' : '--'],
+                ['Depo sol / sag', G.isNum(d.tankL) && G.isNum(d.tankR) && G.isNum(l) && Math.abs(d.tankL + d.tankR - l) <= 5 ? d.tankL.toFixed(0) + ' / ' + d.tankR.toFixed(0) + ' l'
+                    : G.isNum(d.dmeL) && G.isNum(d.dmeR) && (!G.isNum(l) || Math.abs(d.dmeL + d.dmeR - l) <= 5) ? d.dmeL.toFixed(1) + ' / ' + d.dmeR.toFixed(1) + ' l' : '--'],
                 ['Depo (motor beyni)', G.isNum(d.dmeTank) ? d.dmeTank.toFixed(0) + ' l' : '--'],
                 ['Yakit kalitesi (adapte)', G.isNum(d.quality) ? 'RON ' + (98 - 7 * d.quality).toFixed(1) : '--'],
                 ['Bos alan', G.isNum(l) ? Math.max(0, cap() - l).toFixed(1) + ' l' : '--'],
