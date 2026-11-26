@@ -1,14 +1,4 @@
-# Flex Fuel + Burble for iDrive 8
-
-Two apps in this repository (MGU Store shows each as its own tile):
-
-- **Flex Fuel** (`apps/flex_fuel`): tank level, ethanol % of the fuel, blend calculator, refuelling log.
-- **Burble** (`apps/burble`): when the tune's overrun burble is on (driving mode + rpm range + accelerator
-  released; defaults for the RSA B48 300 hp tune: Sport, 1000 - 6000 rpm), burbles per drive and in total, and the
-  engine unit's catalyst / particulate filter temperature models (DME 5896 / 582F / OBD 3C, 579B), catalyst oxygen
-  storage (5433) and knock adaptation (554A), with warnings. Read only: it does not change the burble.
-
-## Flex Fuel
+# Flex Fuel for iDrive 8
 
 **Yakıt deposu seviyesi ve yakıttaki etanol oranı, aracın kendi ekranında.** An unofficial app for BMW iDrive 7 / 8
 head units (MGU), installed from the [MGU Store](https://github.com/robertnisipeanu/mgu-store).
@@ -17,6 +7,7 @@ head units (MGU), installed from the [MGU Store](https://github.com/robertnisipe
 |---|---|
 | **Fuel** | Tank level (% of your tank size, litres, range), ethanol % of the fuel (E-number), litres of ethanol / petrol in the tank, left / right tank halves, the engine unit's own tank reading, adapted fuel quality (RON) |
 | **Blend** | The next fill-up: how many litres of E85 and of normal petrol to add to reach your target ethanol % with a full tank, and the lowest / highest E% a full tank can reach from here |
+| **Katalizor** | Catalyst and particulate filter temperature (engine unit models: DME 5896 / 582F, OBD 3C, 579B) with warnings (Settings) and a badge on every page when hot, peak since engine start, time over the warning, catalyst oxygen storage (5433, its health), knock adaptation (554A), coolant and oil |
 | **Refuels** | Every fill-up the app saw (tank up by 4 l or more), ethanol before and 15 min after |
 
 ## Where the values come from

@@ -6,6 +6,8 @@
  *                 the engine unit's own tank reading and adapted fuel quality, where each value came from.
  *   Blend page  : the next fill-up - how many litres of E85 and of normal petrol give the ethanol you
  *                 want (Settings), and the most / least ethanol a full tank can reach from here.
+ *   Katalizor page: the catalyst / particulate filter temperature models (DME 5896 / 582F / OBD 3C, 579B) with
+ *                 warnings, catalyst oxygen storage (5433, its health), knock adaptation (554A), coolant and oil.
  *   Refuels page: each fill-up the app saw (the tank went up by 4 l or more), with the ethanol before
  *                 and the ethanol the engine unit settled on afterwards.
  *
@@ -52,6 +54,13 @@ const DME_TANK = [{ did: '583B', bytes: 1, min: 0, max: 120 }];
 const DME_TANK_L = [{ did: '5949', bytes: 1, factor: 0.5, min: 0, max: 100 }];
 const DME_TANK_R = [{ did: '594A', bytes: 1, factor: 0.5, min: 0, max: 100 }];
 const QUALITY = [{ did: '5776', bytes: 1, factor: 1 / 256, min: 0, max: 1.01 }];
+/* catalyst page: the engine unit's temperature models (as Live Data reads them) */
+const TEMP = { bytes: 2, signed: true, factor: 0.1, offset: -273.14, min: -40, max: 1200 };
+const CAT = [Object.assign({ did: '5896' }, TEMP), Object.assign({ did: '582F' }, TEMP), { obd: '3C', bytes: 2, factor: 0.1, offset: -40, min: -40, max: 1200 }];
+const GPF = [Object.assign({ did: '579B' }, TEMP)];
+const O2 = [{ did: '5433', bytes: 2, factor: 0.1, min: 0.1, max: 6000 }];
+const KNOCK = [{ did: '554A', bytes: 2, signed: true, factor: 0.1, min: -30, max: 30 }];
+const ENGINE_T = { bytes: 1, offset: -48, min: -40, max: 200 };
 
 /**
  * The next fill-up. v0 litres in the tank with e0 % ethanol, cap the tank size, e85 / pump the ethanol in the
@@ -74,6 +83,7 @@ function demoData(t) {
     return {
         tank, range: tank * 11.8, tankL: tank * 0.46, tankR: tank * 0.54, dmeTank: Math.round(tank),
         eth: 38 + Math.sin(s / 40) * 1.5, ethFrom: 'DEMO', quality: 0.06, running: true,
+        cat: 640 + Math.sin(s / 9) * 140, catFrom: 'DEMO', gpf: 600 + Math.sin(s / 13) * 110, o2: 612, knock: -0.8, coolant: 92, oil: 104,
     };
 }
 
@@ -87,7 +97,9 @@ mgu.run({
         const rd = new DidReader(link, { ecu: DME });
 
         const live = { tank: null, range: null, tankL: null, tankR: null, kombiAt: 0, eth: null, ethFrom: '', ethAt: 0,
-            dmeTank: null, dmeL: null, dmeR: null, quality: null, running: null };
+            dmeTank: null, dmeL: null, dmeR: null, quality: null, running: null,
+            cat: null, catFrom: '', gpf: null, o2: null, knock: null, coolant: null, oil: null };
+        const peak = { cat: null, gpf: null, catOver: 0, since: Date.now() };
         let kombi = null;
         ctx.signals.watch(KOMBI, '1', {
             statusRangeTankStatus: (v) => {
@@ -104,7 +116,14 @@ mgu.run({
         ctx.signals.watch(CDS, '1', {
             statusEngineStatus: (v) => {
                 const r = v && v.statusEngineRunDrive;
-                live.running = r === 2 || r === 'MOTOR_LAEUFT' ? true : r === 0 || r === 'MOTOR_AUS' ? false : live.running;
+                const run = r === 2 || r === 'MOTOR_LAEUFT' ? true : r === 0 || r === 'MOTOR_AUS' ? false : live.running;
+                // a new engine start: the peaks start again
+                if (run && live.running === false) Object.assign(peak, { cat: null, gpf: null, catOver: 0, since: Date.now() });
+                live.running = run;
+            },
+            statusEngineTemperature: (v) => {
+                const ok = (x) => (G.isNum(x) && x !== 255 ? x - 48 : null);
+                live.coolant = ok(v && v.temperatureEngineDrive); live.oil = ok(v && v.temperatureEngineOilDrive);
             },
         }, log);
 
@@ -126,8 +145,13 @@ mgu.run({
                 live.eth = e; live.ethAt = Date.now();
                 live.ethFrom = list[rd.pick.eth || 0].obd ? 'OBD PID 52' : 'DME 550D';
             }
-            // the rest changes slowly: every 5th round
+            // the catalyst every round (every 3 s), the filter every 2nd, the rest every 5th
+            const c = await rd.value('cat', CAT);
+            live.cat = c; live.catFrom = c === null ? '' : CAT[rd.pick.cat || 0].obd ? 'OBD 3C' : 'DME ' + CAT[rd.pick.cat || 0].did;
+            if (slow % 2 === 0) live.gpf = await rd.value('gpf', GPF);
             if (slow++ % 5) return;
+            live.o2 = await rd.value('o2', O2);
+            live.knock = await rd.value('knock', KNOCK);
             live.dmeTank = await rd.value('dmeTank', DME_TANK);
             live.dmeL = await rd.value('dmeL', DME_TANK_L);
             live.dmeR = await rd.value('dmeR', DME_TANK_R);
@@ -173,7 +197,7 @@ mgu.run({
 
         /* ---------- drawing ---------- */
         let page = 0;
-        const PAGES = ['Yakit', 'Karisim', 'Dolumlar'];
+        const PAGES = ['Yakit', 'Karisim', 'Dolumlar', 'Katalizor'];
         const cap = () => settings.get('capacity') || 59;
         const tankOf = (d) => (G.isNum(d.tank) ? d.tank : G.isNum(d.dmeTank) ? d.dmeTank : null);
         const pct = (l) => (G.isNum(l) ? G.clamp(l / cap() * 100, 0, 100) : null);
@@ -273,13 +297,56 @@ mgu.run({
             G.table(cv, t, 64, 100, 1480, cols, rows, { rowH: 52, size: 26 });
         }
 
+        /* catalyst and filter: now, peak since the engine started, time over the warning */
+        const fmtT = (v) => (G.isNum(v) ? Math.round(v) + ' C' : '--');
+        const mmss = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+        let lastPeak = Date.now();
+        const peakTimer = setInterval(() => {
+            const d = data(), n = Date.now(), dt = Math.min(5, (n - lastPeak) / 1000);
+            lastPeak = n;
+            if (G.isNum(d.cat)) { peak.cat = Math.max(peak.cat == null ? -99 : peak.cat, d.cat); if (d.cat >= settings.get('catWarn')) peak.catOver += dt; }
+            if (G.isNum(d.gpf)) peak.gpf = Math.max(peak.gpf == null ? -99 : peak.gpf, d.gpf);
+        }, 1000);
+        if (peakTimer.unref) peakTimer.unref();
+
+        function drawCat(cv, t) {
+            const d = data(), cw = settings.get('catWarn'), gw = settings.get('gpfWarn');
+            G.panel(cv, t, 24, 44, 900, 468, 'Katalizor ve partikul filtresi');
+            const bar = (y, label, v, warn, pk) => G.bar(cv, t, 56, y, 836, 70, { label, value: v, decimals: 0, unit: 'C', min: 0, max: 1000, step: 250,
+                peak: pk, color: GO, zones: [{ from: warn - 100, to: warn, color: t.warn || '#ff9f1a' }, { from: warn, to: 2000, color: t.crit }] });
+            bar(108, 'Katalizor cikisi', d.cat, cw, peak.cat);
+            bar(224, 'Partikul filtresi', d.gpf, gw, peak.gpf);
+            const hot = G.isNum(d.cat) && d.cat >= cw, warm = G.isNum(d.cat) && d.cat >= cw - 100;
+            cv.text(hot ? 'KATALIZOR COK SICAK: sakin surun, burble yapmayin' : warm ? 'Katalizor isiniyor' : G.isNum(d.cat) ? 'Sicaklik normal'
+                : link.available ? 'Motor beyni cevap vermiyor' : 'Teshis baglantisi yok', 56, 392, 28,
+                hot ? t.crit : warm ? (t.warn || '#ff9f1a') : G.isNum(d.cat) ? GO : t.dim, { font: 'bold' });
+            cv.text('Motor beyninin hesapladigi deger (' + (d.catFrom || '--') + '), cizgi: motor calisinca gorulen en yuksek', 56, 470, 20, t.dim, { font: 'bold' });
+
+            G.panel(cv, t, 948, 44, 628, 468, 'Detaylar');
+            const rows = [
+                ['Katalizor en yuksek', fmtT(peak.cat)],
+                ['Uyari ustunde gecen sure', mmss(peak.catOver)],
+                ['Oksijen depolama (saglik)', G.isNum(d.o2) ? Math.round(d.o2) + ' mg' : '--'],
+                ['Vuruntu adaptasyonu', G.isNum(d.knock) ? d.knock.toFixed(1) + ' der.' : '--'],
+                ['Su sicakligi', fmtT(d.coolant)],
+                ['Yag sicakligi', fmtT(d.oil)],
+            ];
+            rows.forEach(([k, v], i) => {
+                const y = 132 + i * 62;
+                cv.text(k.toUpperCase(), 972, y, 18, t.dim, { font: 'bold', spacing: 1.5 });
+                cv.text(v, 1552, y + 4, 32, v === '--' ? t.dim : t.text, { align: 'right', font: 'num' });
+                if (i < rows.length - 1) cv.fillRect(972, y + 24, 580, 1, withAlpha(t.tick, 0.3));
+            });
+        }
+
         function header(cv, t) {
-            G.frame(cv, t, PAGES, page, [demo() && { text: 'DEMO' }]);
+            const d = data(), hot = G.isNum(d.cat) && d.cat >= settings.get('catWarn');
+            G.frame(cv, t, PAGES, page, [hot && { text: 'KATALIZOR SICAK', color: 'crit' }, demo() && { text: 'DEMO' }]);
         }
 
         async function render() {
             const t = ctx.theme(), cv = ctx.canvas(W, H).clear(t.bg);
-            [drawFuel, drawBlend, drawRefuels][page](cv, t);
+            [drawFuel, drawBlend, drawRefuels, drawCat][page](cv, t);
             header(cv, t);
             await ui.image('MAIN_GFX', cv);
         }

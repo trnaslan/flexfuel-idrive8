@@ -1,8 +1,8 @@
 {
   "id": "flex_fuel",
   "title": "Flex Fuel",
-  "description": "Depodaki yakit seviyesi ve yakittaki etanol orani, aractan canli okunur (gosterge paneli ve motor beyni); sonraki dolum icin karisim hesaplayici ve dolum kaydi",
-  "version": "0.1.2",
+  "description": "Depodaki yakit seviyesi ve yakittaki etanol orani, aractan canli okunur (gosterge paneli ve motor beyni); sonraki dolum icin karisim hesaplayici ve dolum kaydi; katalizor ve partikul filtresi sicakligi uyarilariyla",
+  "version": "0.2.0",
   "vendor": "custom",
   "loggingId": "OAF1",
   "iconGlyph": "fuel",
@@ -27,7 +27,8 @@
       "statusRangeTankStatus": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS": {
-      "statusEngineStatus": "rs"
+      "statusEngineStatus": "rs",
+      "statusEngineTemperature": "rs"
     }
   },
   "screens": [
@@ -163,6 +164,36 @@
         12,
         15,
         20
+      ]
+    },
+    {
+      "key": "catWarn",
+      "label": "Katalizor sicaklik uyarisi",
+      "type": "number",
+      "unit": "C",
+      "default": 850,
+      "steps": [
+        700,
+        750,
+        800,
+        850,
+        900,
+        950
+      ]
+    },
+    {
+      "key": "gpfWarn",
+      "label": "Partikul filtresi sicaklik uyarisi",
+      "type": "number",
+      "unit": "C",
+      "default": 900,
+      "steps": [
+        750,
+        800,
+        850,
+        900,
+        950,
+        1000
       ]
     },
     {
