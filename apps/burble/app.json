@@ -1,0 +1,63 @@
+{
+  "id": "burble",
+  "title": "Burble",
+  "description": "Burble ve katalizor ekrani: burble'in ne zaman calistigi (Sport modda, devir araliginda, gaz birakilinca), surus basina burble sayisi ve suresi, katalizor ve partikul filtresi sicakligi (motor beyninin modeli) ve uyarilar. Sadece okur, araca hicbir sey yazmaz.",
+  "version": "0.1.0",
+  "vendor": "custom",
+  "loggingId": "OAF2",
+  "iconGlyph": "burble",
+  "mguHmi": ["ID7", "ID8"],
+  "requires": { "idrive7-renderd": "2.1.15" },
+  "signals": {
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
+    },
+    "de.bmw.infotainment.vehicle.CDS": {
+      "statusEngineSpeed2": "rs",
+      "statusEngineTemperature": "rs"
+    },
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "statusActualValueTorque2": "rs",
+      "statusFESVehicleDynamicSwitchHMI": "rs"
+    },
+    "de.bmw.powertrain.AcceleratorPedal": {
+      "AngleAcceleratorPedal": "s"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Burble",
+      "buttons": [
+        ["BTN_ACTION", "Surusu sifirla"],
+        ["BTN_PAGE", "Sonraki sayfa"],
+        ["BTN_PREV", "Onceki sayfa"],
+        ["BTN_SETTINGS", "Ayarlar"]
+      ]
+    }
+  ],
+  "settings": [
+    {"key": "rpmMin", "label": "Burble alt devir", "type": "number", "unit": "rpm", "default": 1000,
+     "steps": [800, 1000, 1200, 1500, 2000, 2500, 3000]},
+    {"key": "rpmMax", "label": "Burble ust devir", "type": "number", "unit": "rpm", "default": 6000,
+     "steps": [4000, 4500, 5000, 5500, 6000, 6500, 7000]},
+    {"key": "modes", "label": "Burble acik olan surus modlari", "type": "choice", "default": "sport",
+     "options": [["sport", "Sport ve Sport plus"], ["sportOnly", "Sadece Sport"], ["all", "Hepsi (moda bakma)"]]},
+    {"key": "pedal", "label": "Gaz birakildi sayilan pedal", "type": "number", "unit": "%", "default": 2,
+     "steps": [0, 1, 2, 3, 5]},
+    {"key": "catWarn", "label": "Katalizor sicaklik uyarisi", "type": "number", "unit": "C", "default": 850,
+     "steps": [700, 750, 800, 850, 900, 950]},
+    {"key": "gpfWarn", "label": "Partikul filtresi sicaklik uyarisi", "type": "number", "unit": "C", "default": 900,
+     "steps": [750, 800, 850, 900, 950, 1000]},
+    {"key": "renderer", "label": "Cizim", "type": "choice", "default": "auto",
+     "options": [["auto", "GPU 60 fps (varsayilan)"], ["software", "Yazilim"]]},
+    {"key": "demo", "label": "Demo veriler", "type": "choice", "default": "auto",
+     "options": [["auto", "Otomatik"], ["on", "Her zaman"], ["off", "Asla"]]}
+  ]
+}

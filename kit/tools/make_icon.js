@@ -114,6 +114,12 @@ if (glyph === 'gauge') {
     c.polyline([[80, 48], [96, 48], [96, 92], [104, 92], [104, 40], [92, 28]], 5, W);
     c.circle(110, 104, 14, '#2fd27a');
     c.convex([[110, 72], [98, 98], [122, 98]], '#2fd27a');
+} else if (glyph === 'burble') {
+    // exhaust tip with flames
+    c.strokeRoundRect(10, 58, 62, 34, 12, 6, W);
+    c.fillRect(26, 70, 30, 10, W);
+    c.convex([[76, 60], [130, 48], [104, 76], [130, 102], [76, 90]], '#ff7a1a');
+    c.convex([[78, 66], [110, 66], [96, 76], [110, 86], [78, 84]], '#ffd23f');
 } else if (glyph === 'ambient') {
     // a door panel's light line in three colours, and the glow under it
     c.strokeRoundRect(14, 30, 112, 80, 16, 6, W);

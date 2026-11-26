@@ -2,7 +2,7 @@
   "id": "flex_fuel",
   "title": "Flex Fuel",
   "description": "Depodaki yakit seviyesi ve yakittaki etanol orani, aractan canli okunur (gosterge paneli ve motor beyni); sonraki dolum icin karisim hesaplayici ve dolum kaydi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "vendor": "custom",
   "loggingId": "OAF1",
   "iconGlyph": "fuel",
@@ -83,7 +83,7 @@
       "label": "Karisim hesaplayici: depoda istenen etanol orani",
       "type": "number",
       "unit": "%",
-      "default": 30,
+      "default": 25,
       "steps": [
         10,
         15,
