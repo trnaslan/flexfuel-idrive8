@@ -2,7 +2,7 @@
   "id": "flex_fuel",
   "title": "Flex Fuel",
   "description": "Depodaki yakit seviyesi ve yakittaki etanol orani, aractan canli okunur (gosterge paneli ve motor beyni); sonraki dolum icin karisim hesaplayici ve dolum kaydi; katalizor ve partikul filtresi sicakligi uyarilariyla",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "vendor": "custom",
   "loggingId": "OAF1",
   "iconGlyph": "fuel",

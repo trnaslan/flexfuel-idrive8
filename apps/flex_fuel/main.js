@@ -136,27 +136,45 @@ mgu.run({
             const s = settings.get('source');
             return s === 'dme' ? [ETH_DME] : s === 'obd' ? [ETH_OBD] : [ETH_DME, ETH_OBD];
         };
+        /*
+         * One question at a time. The tank level (583B) goes first every round: it always answers when the engine
+         * unit is awake, so it tells awake from asleep. A value that gets no answer 3 times in a row is asked only
+         * every 20th round after that, so it can't hold up the others; a short timeout for the same reason.
+         */
         let slow = 0;
+        const fails = {};
+        const dmeState = { lastOk: 0, everOk: false };
+        async function ask(name, list) {
+            if ((fails[name] || 0) >= 3 && slow % 20 !== 0) return undefined;     // resting: keep the old value
+            const v = await rd.value(name, list.map((c) => Object.assign({ timeoutMs: 1500 }, c)));
+            if (v === null) {
+                const r = rd.raws['18:' + DidReader.label(list[list.length - 1])];
+                if (r && r.why === 'no reply') fails[name] = (fails[name] || 0) + 1;
+            } else { fails[name] = 0; dmeState.lastOk = Date.now(); dmeState.everOk = true; }
+            return v;
+        }
+        const keep = (v, old) => (v === undefined ? old : v);
         async function poll() {
             if (!link.available) return;
+            live.dmeTank = keep(await ask('dmeTank', DME_TANK), live.dmeTank);
+            if (!G.isNum(live.tank) && G.isNum(live.dmeTank)) seen(live.dmeTank);
+            const awake = Date.now() - dmeState.lastOk < 15000;
+            if (!awake && slow++ % 3) return;          // asleep: just keep knocking with the tank level
             const list = ethCandidates();
-            const e = await rd.value('eth', list);
-            if (e !== null) {
+            const e = await ask('eth', list);
+            if (G.isNum(e)) {
                 live.eth = e; live.ethAt = Date.now();
                 live.ethFrom = list[rd.pick.eth || 0].obd ? 'OBD PID 52' : 'DME 550D';
             }
-            // the catalyst every round (every 3 s), the filter every 2nd, the rest every 5th
-            const c = await rd.value('cat', CAT);
+            const c = keep(await ask('cat', CAT), live.cat);
             live.cat = c; live.catFrom = c === null ? '' : CAT[rd.pick.cat || 0].obd ? 'OBD 3C' : 'DME ' + CAT[rd.pick.cat || 0].did;
-            if (slow % 2 === 0) live.gpf = await rd.value('gpf', GPF);
+            if (slow % 2 === 0) live.gpf = keep(await ask('gpf', GPF), live.gpf);
             if (slow++ % 5) return;
-            live.o2 = await rd.value('o2', O2);
-            live.knock = await rd.value('knock', KNOCK);
-            live.dmeTank = await rd.value('dmeTank', DME_TANK);
-            live.dmeL = await rd.value('dmeL', DME_TANK_L);
-            live.dmeR = await rd.value('dmeR', DME_TANK_R);
-            live.quality = await rd.value('quality', QUALITY);
-            if (!G.isNum(live.tank) && G.isNum(live.dmeTank)) seen(live.dmeTank);
+            live.quality = keep(await ask('quality', QUALITY), live.quality);
+            live.o2 = keep(await ask('o2', O2), live.o2);
+            live.knock = keep(await ask('knock', KNOCK), live.knock);
+            live.dmeL = keep(await ask('dmeL', DME_TANK_L), live.dmeL);
+            live.dmeR = keep(await ask('dmeR', DME_TANK_R), live.dmeR);
         }
         let polling = false;
         const pollTimer = setInterval(() => {
@@ -224,8 +242,10 @@ mgu.run({
                 cv.text(G.isNum(e) ? 'KAYNAK: ' + d.ethFrom : 'TESHIS BAGLANTISI YOK', 798, 486, 20, t.dim, { align: 'center', font: 'bold', spacing: 1.5 });
             } else {
                 // the engine unit answers other values but not this one: say what it said
-                const why = (k) => { const r = rd.raws['18:' + k]; return !r ? 'sorulmadi' : (r.why || 'bekleniyor') + (r.bytes ? ' [' + r.bytes + ']' : ''); };
-                cv.text('MOTOR BEYNI ETANOL DEGERI VERMIYOR', 798, 456, 18, t.warn || '#ff9f1a', { align: 'center', font: 'bold', spacing: 1 });
+                const why = (k) => { const r = rd.raws['18:' + k]; return !r ? 'henuz sorulmadi' : (r.why || 'bekleniyor') + (r.bytes ? ' [' + r.bytes + ']' : ''); };
+                const awake = Date.now() - dmeState.lastOk < 15000;
+                cv.text(awake ? 'MOTOR BEYNI ETANOL DEGERI VERMIYOR' : dmeState.everOk ? 'MOTOR BEYNI UYUDU: MOTORU CALISTIRIN'
+                    : 'MOTOR BEYNINE ULASILAMIYOR: MOTOR CALISIYOR MU?', 798, 456, 18, t.warn || '#ff9f1a', { align: 'center', font: 'bold', spacing: 1 });
                 cv.text('550D: ' + why('550D'), 798, 480, 16, t.dim, { align: 'center', font: 'bold' });
                 cv.text('PID 52: ' + why('OBD 52'), 798, 502, 16, t.dim, { align: 'center', font: 'bold' });
             }
@@ -371,6 +391,7 @@ mgu.run({
                 open: () => qrLogSheet({ title: 'Flex Fuel teshis', plain: true, app: 'Flex Fuel', version: ctx.spec.version,
                     text: () => ['Teshis baglantisi: ' + (link.available ? 'var' : link.error || 'yok'),
                         'Gosterge depo sinyali: ' + (kombi && kombi.available ? 'var' : 'yok'),
+                        'Motor beyni son cevap: ' + (dmeState.everOk ? Math.round((Date.now() - dmeState.lastOk) / 1000) + ' sn once' : 'hic'),
                         ''].concat(Object.keys(rd.raws).map((k) => {
                         const r = rd.raws[k];
                         return k + ': ' + (r.ok ? r.value.toFixed(2) : r.why) + (r.bytes ? '  [' + r.bytes + ']' : '');
